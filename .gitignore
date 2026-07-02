@@ -1,0 +1,480 @@
+# ============================================
+# .NET Core / .NET 通用忽略
+# ============================================
+
+## Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+[xX]64/
+[xX]86/
+[bB]uild/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## Visual Studio
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.sln.ide
+
+## Project files
+*.csproj.user
+*.vbproj.user
+*.fsproj.user
+*.dbproj.user
+*.pubxml
+*.publishproj
+*.pidb
+*.webinfo
+*.mdf
+*.ldf
+*.pdb
+*.dll
+*.exe
+
+## NuGet
+*.nupkg
+*.snupkg
+packages/
+*.nuget.props
+*.nuget.targets
+!packages/repositories.config
+!packages/*.nupkg
+
+## Test results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og/
+*.trx
+*.coverage
+*.coveragexml
+*.coveragejson
+*.acoverage
+*.testsettings
+*.testrunconfig
+
+## Database
+*.mdf
+*.ldf
+*.sdf
+*.dbmdl
+*.dbproj.schemaview
+*.jfm
+*.dbproj
+*.db
+*.dbf
+
+## Dotnet tools
+*.dotnetcore
+*.swp
+*.swo
+*.orig
+*.rej
+
+# ============================================
+# .NET 特定
+# ============================================
+
+## Global tool store
+.dotnet/
+.dotnet/tools/
+
+## EF Core Migrations
+**/Migrations/*.Designer.cs
+**/Migrations/*.cs
+!**/Migrations/AppDbContextModelSnapshot.cs
+!**/Migrations/*.Designer.cs
+!**/Migrations/*.cs
+
+## 或者只忽略生成的迁移文件
+# **/Migrations/*.Designer.cs
+# **/Migrations/*.cs
+# !**/Migrations/*Snapshot.cs
+
+## User secrets
+secrets.json
+appsettings.*.json
+!appsettings.Development.json
+!appsettings.Production.json
+!appsettings.Testing.json
+
+## Local configuration
+appsettings.Local.json
+appsettings.local.json
+
+## Logs
+*.log
+*.logs
+logs/
+Logs/
+log/
+logfiles/
+*.logfiles
+
+## Coverage reports
+*.coverage
+*.coverlet
+*.codecov
+*.reportgenerator
+coverage/
+coverage.xml
+*.opencover.xml
+*.dotcover.xml
+
+## Docker
+*.dockerignore
+*.dockerfile
+!Dockerfile
+docker-compose*.override.yml
+
+## Azure
+*.azpipeline
+*.azdo
+*.bicep
+*.azureresources
+
+# ============================================
+# IDE 和编辑器
+# ============================================
+
+## Visual Studio Code
+.vscode/
+*.code-workspace
+*.code-snippets
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## Visual Studio
+*.vs/
+*.vssettings
+*.vsconfig
+*.vstemplate
+*.vspscc
+*.vssscc
+*.vsmdi
+*.vsd
+*.vsp
+*.vsx
+
+## Rider
+.idea/
+*.sln.iml
+*.DotSettings.user
+*.DotSettings
+
+## JetBrains
+[Oo]bj/
+[Bb]in/
+_ReSharper*/
+*.resharper
+*.DotSettings
+*.DotSettings.user
+
+## Vim
+*.swp
+*.swo
+*.un~
+*~
+
+## Sublime Text
+*.sublime-project
+*.sublime-workspace
+*.sublime-settings
+*.sublime-keymap
+
+## Atom
+.atom/
+*.atomproject
+
+## Notepad++
+*.bak
+*.tmp
+
+# ============================================
+# 操作系统
+# ============================================
+
+## Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+
+## Linux
+*.pid
+*.sock
+*.socket
+*.lock
+*.semaphore
+*.toast
+
+## macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+*.tmp
+*.temp
+*.swp
+*.swo
+*.orig
+*.rej
+
+# ============================================
+# 环境变量和敏感数据
+# ============================================
+
+## Environment variables
+.env
+.env.*
+!.env.example
+!.env.template
+*.env.local
+*.env.development.local
+*.env.test.local
+*.env.production.local
+
+## Secrets
+*.key
+*.pem
+*.cert
+*.crt
+*.pfx
+*.p12
+*.p7b
+*.jks
+*.keystore
+*.truststore
+*.keyStore
+*.trustStore
+
+## Credentials
+credentials.json
+credential.json
+*.credential
+*.credentials
+*.secret
+secrets/
+Secret/
+secrets.*
+*.secret.json
+
+## API Keys
+*.apikey
+*.api-key
+*.apikeys
+*.keys
+*.private
+*.public
+
+# ============================================
+# 依赖和包管理
+# ============================================
+
+## Node.js (如果前端使用)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+## Python (如果有Python脚本)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+pythonenv*
+
+# ============================================
+# 文档和辅助文件
+# ============================================
+
+## Documentation
+*.docx
+*.doc
+*.xlsx
+*.xls
+*.pptx
+*.ppt
+*.pdf
+*.epub
+*.mobi
+
+## Archives
+*.7z
+*.rar
+*.zip
+*.gz
+*.tgz
+*.bz2
+*.xz
+*.tar
+*.Z
+
+## Media
+*.mp4
+*.avi
+*.mov
+*.wmv
+*.flv
+*.mkv
+*.mp3
+*.wav
+*.flac
+*.aac
+*.ogg
+*.wma
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.bmp
+*.tiff
+*.webp
+*.ico
+*.svg
+
+# ============================================
+# 临时文件
+# ============================================
+
+*.tmp
+*.temp
+*.cache
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+*.patch
+*.diff
+*.merge
+*.swp
+*.swo
+*~
+~$*
+.__*
+._*
+
+# ============================================
+# CI/CD 和部署
+# ============================================
+
+## CI/CD
+*.github/
+*.gitlab/
+*.azure-pipelines/
+*.jenkins/
+*.travis.yml
+*.circleci/
+*.drone.yml
+*.gitlab-ci.yml
+*.github/workflows/
+*.azure-pipelines.yml
+
+## Deployment
+deploy/
+deployment/
+published/
+publish/
+output/
+*.publish
+*.deploy
+
+# ============================================
+# 特定框架/工具
+# ============================================
+
+## Benchmark
+BenchmarkDotNet.Artifacts/
+*.benchmark
+
+## Entity Framework
+*.efcore
+*.migration
+*.dbmodel
+
+## Serilog
+*.seq
+*.seq.json
+
+## Application Insights
+*.aicheckpoint
+*.aipipeline
+
+## Code coverage
+*.coverage
+*.coverlet
+*.reportgenerator
+*.opencover
+*.dotcover
+*.ncov
+*.nccov
+*.ncrunch
+*.ncrunchsolution
+*.nunit
+*.xunit
+*.test
+
+## BenchmarkDotNet
+BenchmarkDotNet.Artifacts/
+*.benchmark
+
+## Environment
+*.env
+*.env.*
+!.env.example
+
+# ============================================
+# 自定义项目特定
+# ============================================
+
+## 你的项目特定
+# Data/
+# !Data/Migrations/
+# *.db
+# *.sqlite
+# *.db3
+
+## 上传文件目录
+wwwroot/uploads/
+wwwroot/temp/
+wwwroot/files/
+uploads/
+temp/
+files/
+
+## 缓存目录
+cache/
+caches/
+cached/
+temp/
+tmp/
