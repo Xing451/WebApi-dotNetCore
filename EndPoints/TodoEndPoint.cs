@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using WebApplication1.Data;
+using WebApplication1.DTOs;
+using WebApplication1.Models;
 
 namespace WebApplication1.EndPoints
 {
@@ -39,13 +41,12 @@ namespace WebApplication1.EndPoints
 
                 logger.LogInformation($"User {userGuid} creating new todo: {request.Title}");
 
-                var newTodo = new Todo(
-                    0,
-                    request.Title,
-                    userId,
-                    request.DueBy,
-                    request.IsComplete
-                );
+                var newTodo = new Todo { 
+                    DueBy = request.DueBy, 
+                    IsComplete = request.IsComplete, 
+                    Title = request.Title, 
+                    UserId = userId 
+                };
                 db.Todos.Add(newTodo);
                 await db.SaveChangesAsync();
 

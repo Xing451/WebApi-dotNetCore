@@ -1,14 +1,21 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using WebApplication1.Data;
 using WebApplication1.Models;
+using WebApplication1.Services;
 
 namespace WebApplication1.EndPoints
 {
     public class UserEndPoint : IEndPoint
     {
+        private readonly IJwtService _jwtService;
+        public UserEndPoint(IJwtService jwtService)
+        {
+            _jwtService = jwtService;
+        }
         public void MapEndPoint(IEndpointRouteBuilder routeBuilder)
         {
             var authApi = routeBuilder.MapGroup("/rpc/auth");
@@ -32,19 +39,7 @@ namespace WebApplication1.EndPoints
                         logger.LogInformation("password is error");
                         return Results.Unauthorized();
                     }
-
-                    var key = new SymmetricSecurityKey(
-                        Convert.FromBase64String(jwtSettings["SecretKey"]!));
-
-                    var claims = new List<Claim>
-                    {
-                        // 使用 Guid 作为用户标识
-                        new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                        new Claim(JwtRegisteredClaimNames.UniqueName, user.Guid.ToString()),
-                        new Claim(ClaimTypes.Name, user.UserName!)
-                    };
-
-                    var token = CreatJwt(jwtSettings, claims);
+                    var token = _jwtService.GenerateToken(user);
                     var jwt = new JwtSecurityTokenHandler().WriteToken(token);
 
                     // 更新最后登录时间

@@ -1,10 +1,10 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
+using WebApplication1.Models;
 
 namespace WebApplication1.Services
 {
     public interface IJwtService
     {
-        JwtSecurityToken CreatJwt(IConfigurationSection jwtSettings, List<Claim> claims);
+        JwtSecurityToken GenerateToken(User user);
     }
 }

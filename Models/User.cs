@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace WebApplication1.Models
 {
@@ -24,5 +25,15 @@ namespace WebApplication1.Models
         public bool IsActive { get; set; } = true;
 
         public ICollection<Todo>? Todos { get; set; }
+    }
+
+
+    public record UserLoginRequest(string UserName, string Password);
+    public record RegisterRequest(string UserName, string Password, string? Email);
+
+    [JsonSerializable(typeof(UserLoginRequest))]
+    [JsonSerializable(typeof(RegisterRequest))]
+    internal partial class UserJsonSerializerContext : JsonSerializerContext
+    {
     }
 }

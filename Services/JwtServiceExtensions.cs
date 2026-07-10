@@ -1,14 +1,18 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 
 namespace WebApplication1.Services
 {
     public static class JwtServiceExtensions
     {
-        public static void AddJwtService(this WebApplicationBuilder builder, IConfigurationSection jwtSettings)
+        public static void AddJwtService(this WebApplicationBuilder builder)
         {
+            var jwtSection = builder.Configuration.GetSection("JwtSettings");
+            var jwtOptions = jwtSection.Get<JwtOptions>()
+                ?? throw new InvalidOperationException("JwtSettings configuration section is missing or invalid.");
+
+            builder.Services.Configure<JwtOptions>(jwtSection);
             builder.Services.AddTransient<IJwtService, JwtService>();
 
             builder.Services
@@ -20,26 +24,19 @@ namespace WebApplication1.Services
 
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
-                        // 是否验证签名
                         ValidateIssuerSigningKey = true,
-
-                        // 签名密钥
                         IssuerSigningKey = new SymmetricSecurityKey(
-                            Convert.FromBase64String(jwtSettings["SecretKey"]!)
+                            Convert.FromBase64String(jwtOptions.SecretKey)
                         ),
-
-                        // 是否验证 Issuer
                         ValidateIssuer = true,
-                        ValidIssuer = jwtSettings["Issuer"],
-
-                        // 是否验证 Audience
+                        ValidIssuer = jwtOptions.Issuer,
                         ValidateAudience = true,
-                        ValidAudience = jwtSettings["Audience"],
+                        ValidAudience = jwtOptions.Audience,
                         ValidateLifetime = true,
                         ClockSkew = TimeSpan.Zero
                     };
-
                 });
+
             builder.Services.AddAuthorization();
         }
     }
