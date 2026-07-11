@@ -1,12 +1,13 @@
-﻿using WebApplication1.Models;
+using WebApplication1.Models;
 
 namespace WebApplication1.Services
 {
     public interface IUserService
     {
-        public void Login(User user);
+        Task<Result<UserLoginResponse>> Login(UserLoginRequest request);
 
-        public void Register(User user);
-        public void GetInfo(User user);
+        Task<Result<RegisterResponse>> Register(RegisterRequest request);
+
+        void GetInfo(User user);
     }
 }

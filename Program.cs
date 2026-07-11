@@ -1,3 +1,4 @@
+Ôªøusing FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -11,6 +12,7 @@ using WebApplication1.EndPoints;
 using WebApplication1.Extensions;
 using WebApplication1.Models;
 using WebApplication1.Services;
+using WebApplication1.Validators;
 
 namespace WebApplication1
 {
@@ -20,12 +22,10 @@ namespace WebApplication1
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // ============ –¬‘ˆ£∫≈‰÷√ PostgreSQL  ˝æ›ø‚ ============
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseNpgsql(connectionString));
-            // ==================================================
 
             builder.Services.ConfigureHttpJsonOptions(options =>
             {
@@ -39,11 +39,13 @@ namespace WebApplication1
             builder.Logging.AddDebug();
 
             builder.AddJwtService();
+            builder.Services.AddTransient<IUserService, UserService>();
+            builder.Services.AddScoped<ITodoService, TodoService>();
+            builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
             builder.AddEndPointsFromAssembly(Assembly.GetCallingAssembly());
 
             WebApplication app = builder.Build();
             app.MapEndPointExtensions();
-
 
             if (app.Environment.IsDevelopment())
             {
@@ -61,13 +63,20 @@ namespace WebApplication1
                     context.Response.StatusCode = 500;
                     context.Response.ContentType = "application/json";
 
-                    var exceptionHandlerPathFeature = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerPathFeature>();
-                    if (exceptionHandlerPathFeature?.Error != null)
+                    var feature = context.Features
+                        .Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerPathFeature>();
+                    if (feature?.Error != null)
                     {
+                        var ex = feature.Error;
+                        var logger = context.RequestServices
+                            .GetRequiredService<ILogger<Program>>();
+                        logger.LogError(ex, "ËØ∑Ê±ÇÂ§ÑÁêÜÊú™ÊçïËé∑ÂºÇÂ∏∏: {Path}", context.Request.Path);
+
                         var errorResponse = new
                         {
                             Message = "An unexpected error occurred.",
-                            Detail = exceptionHandlerPathFeature.Error.Message
+                            Detail = ex.Message,
+                            InnerDetail = ex.InnerException?.Message
                         };
                         await context.Response.WriteAsJsonAsync(errorResponse);
                     }
@@ -77,12 +86,10 @@ namespace WebApplication1
             using (var scope = app.Services.CreateScope())
             {
                 var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                dbContext.Database.Migrate(); // »Áπ˚ ˝æ›ø‚≤ª¥Ê‘⁄‘Ú¥¥Ω®
+                dbContext.Database.Migrate();
             }
 
             app.Run();
         }
-
-
     }
 }

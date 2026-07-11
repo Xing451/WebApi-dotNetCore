@@ -15,10 +15,11 @@ namespace WebApplication1.Services
             builder.Services.Configure<JwtOptions>(jwtSection);
             builder.Services.AddTransient<IJwtService, JwtService>();
 
-            builder.Services
-                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer(options =>
-                {
+           builder.Services
+               .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+               .AddJwtBearer(options =>
+               {
+                    options.MapInboundClaims = false;
                     options.RequireHttpsMetadata = false;
                     options.SaveToken = true;
 

@@ -29,10 +29,15 @@ namespace WebApplication1.Models
 
 
     public record UserLoginRequest(string UserName, string Password);
+    public record UserLoginResponse(string? Token, Guid? Guid,string? UserName);
+
     public record RegisterRequest(string UserName, string Password, string? Email);
+    public record RegisterResponse(string UserName, string? Email);
 
     [JsonSerializable(typeof(UserLoginRequest))]
+    [JsonSerializable(typeof(UserLoginResponse))]
     [JsonSerializable(typeof(RegisterRequest))]
+    [JsonSerializable(typeof(RegisterResponse))]
     internal partial class UserJsonSerializerContext : JsonSerializerContext
     {
     }
