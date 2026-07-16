@@ -14,6 +14,8 @@ namespace WebApplication1.Services
 
         TodoNotFound,
 
+        UserNotFound,
+
         AuthenticationFailed
     }
 }

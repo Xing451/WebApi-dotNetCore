@@ -27,7 +27,14 @@ namespace WebApplication1.Models
         public ICollection<Todo>? Todos { get; set; }
     }
 
+    public class UserInfoDto
+    {
+        public Guid Guid { get; set; }
 
+        public string UserName { get; set; } = "";
+
+        public string? Email { get; set; }
+    }
     public record UserLoginRequest(string UserName, string Password);
     public record UserLoginResponse(string? Token, Guid? Guid,string? UserName);
 

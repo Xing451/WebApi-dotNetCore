@@ -8,6 +8,6 @@ namespace WebApplication1.Services
 
         Task<Result<RegisterResponse>> Register(RegisterRequest request);
 
-        void GetInfo(User user);
+        Task<Result<UserInfoDto>> GetInfoAsync(User user);
     }
 }
