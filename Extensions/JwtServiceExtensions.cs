@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using WebApplication1.Services;
 
-namespace WebApplication1.Services
+namespace WebApplication1.Extensions
 {
     public static class JwtServiceExtensions
     {
@@ -12,10 +12,9 @@ namespace WebApplication1.Services
             var jwtOptions = jwtSection.Get<JwtOptions>()
                 ?? throw new InvalidOperationException("JwtSettings configuration section is missing or invalid.");
 
-            builder.Services.Configure<JwtOptions>(jwtSection);
             builder.Services.AddTransient<IJwtService, JwtService>();
 
-           builder.Services
+            builder.Services
                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                .AddJwtBearer(options =>
                {

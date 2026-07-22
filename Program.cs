@@ -1,15 +1,16 @@
 ﻿using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using StackExchange.Redis;
 using System.IdentityModel.Tokens.Jwt;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using WebApplication1.Data;
 using WebApplication1.EndPoints;
+using WebApplication1.Events;
 using WebApplication1.Extensions;
 using WebApplication1.Models;
 using WebApplication1.Services;
@@ -22,12 +23,18 @@ namespace WebApplication1
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            builder.AddAppOptions();
 
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseNpgsql(connectionString));
-            builder.Services.AddSingleton<IConnectionMultiplexer>(ConnectionMultiplexer.Connect("localhost"));
+
+            builder.Services.AddSingleton<RedisService>();
+            builder.Services.AddHostedService<RedisHostedService>();
+
+
+
 
             builder.Services.ConfigureHttpJsonOptions(options =>
             {
@@ -41,6 +48,13 @@ namespace WebApplication1
             builder.Logging.AddDebug();
 
             builder.AddJwtService();
+
+            builder.Services.AddSingleton<RabbitMqService>();
+            builder.Services.AddHostedService<RabbitMqHostedService>();
+
+            builder.Services.AddSingleton<UserEventPublisher>();
+            builder.Services.AddHostedService<UserEventConsumer>();
+
             builder.Services.AddTransient<IUserService, UserService>();
             builder.Services.AddScoped<ITodoService, TodoService>();
             builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
@@ -51,9 +65,10 @@ namespace WebApplication1
 
             if (app.Environment.IsDevelopment())
             {
-                app.UseSwagger();
-                app.UseSwaggerUI();
+
             }
+            app.UseSwagger();
+            app.UseSwaggerUI();
 
             app.UseAuthentication();
             app.UseAuthorization();

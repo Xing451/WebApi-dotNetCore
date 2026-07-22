@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using StackExchange.Redis;
 using System.Text.Json;
 using WebApplication1.Data;
 using WebApplication1.Models;
@@ -10,9 +9,9 @@ namespace WebApplication1.Services
     {
         private readonly AppDbContext _db;
         private readonly ILogger<TodoService> _logger;
-        private readonly IConnectionMultiplexer _redis;
+        private readonly RedisService _redis;
 
-        public TodoService(AppDbContext db, ILogger<TodoService> logger, IConnectionMultiplexer redis)
+        public TodoService(AppDbContext db, ILogger<TodoService> logger, RedisService redis)
         {
             _db = db;
             _logger = logger;

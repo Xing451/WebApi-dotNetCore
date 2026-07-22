@@ -2,39 +2,154 @@
 
   postgres:
     image: postgres:16
+
     environment:
-      POSTGRES_DB: todos
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 123456
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
     ports:
       - "5433:5432"
+
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U postgres -d todos"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
 
 
   redis:
     image: redis:7
-    container_name: todo-redis
+
     ports:
       - "6379:6379"
+
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes
 
+    command:
+      redis-server --appendonly yes
+
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "ping"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   api:
     build: .
-    ports:
-      - "5000:8080"
+
+    expose:
+      - "8080"
+
     environment:
-      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=todos;Username=postgres;Password=123456"
-      Redis__ConnectionString: "redis:6379"
-      ASPNETCORE_ENVIRONMENT: Production
+
+      ConnectionStrings__DefaultConnection:
+        Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+
+      Redis__ConnectionString:
+        ${REDIS_HOST}:${REDIS_PORT}
+
+
+      ASPNETCORE_ENVIRONMENT:
+        ${ASPNETCORE_ENVIRONMENT}
+
+
+      Jwt__SecretKey:
+        ${JWT_SECRET_KEY}
+
+
+      RabbitMQ__HostName:
+        ${RABBITMQ_HOST}
+
+      RabbitMQ__UserName:
+        ${RABBITMQ_USER}
+
+      RabbitMQ__Password:
+        ${RABBITMQ_PASS}
+
+
     depends_on:
+
       postgres:
         condition: service_healthy
 
+      redis:
+        condition: service_healthy
+
+      rabbitmq:
+        condition: service_healthy
+
+
+    restart:
+      unless-stopped
+
+  nginx:
+
+    image: nginx:latest
+
+    ports:
+
+      - "81:80"
+
+
+    volumes:
+
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+
+
+    depends_on:
+
+      - api
+
+
+    restart: unless-stopped
+
+
+  rabbitmq:
+    image: rabbitmq:4-management
+
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
 
 volumes:
+
   postgres_data:
+
   redis_data:
+
+  rabbitmq_data:

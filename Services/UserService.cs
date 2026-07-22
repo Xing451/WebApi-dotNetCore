@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using StackExchange.Redis;
 using System.IdentityModel.Tokens.Jwt;
 using System.Text.Json;
 using WebApplication1.Data;
+using WebApplication1.Events;
 using WebApplication1.Models;
 
 namespace WebApplication1.Services
@@ -12,24 +12,27 @@ namespace WebApplication1.Services
         private readonly AppDbContext _dbContext;
         private readonly IJwtService _jwtService;
         private readonly ILogger<UserService> _logger;
-        private readonly IConnectionMultiplexer _redis;
+        private readonly RedisService _redis;
+        private readonly UserEventPublisher _eventPublisher;
 
 
         public UserService(
             AppDbContext dbContext,
             IJwtService jwtService,
             ILogger<UserService> logger,
-            IConnectionMultiplexer redis)
+            RedisService redis,
+            UserEventPublisher eventPublisher)
         {
             _dbContext = dbContext;
             _jwtService = jwtService;
             _logger = logger;
             _redis = redis;
+            _eventPublisher = eventPublisher;
         }
 
 
         /// <summary>
-        /// ÓÃ»§µÇÂ¼
+        /// ç”¨æˆ·ç™»å½•
         /// </summary>
         public async Task<Result<UserLoginResponse>> Login(UserLoginRequest loginRequest)
         {
@@ -59,14 +62,14 @@ namespace WebApplication1.Services
             }
 
 
-            // ¸üĞÂ×îºóµÇÂ¼Ê±¼ä
+            // æ›´æ–°æœ€åç™»å½•æ—¶é—´
             user.LastLoginAt = DateTime.UtcNow;
 
             await _dbContext.SaveChangesAsync();
 
 
 
-            // Éú³ÉJWT
+            // ç”ŸæˆJWT
             var token = _jwtService.GenerateToken(user);
 
             var jwt =
@@ -75,26 +78,21 @@ namespace WebApplication1.Services
 
 
 
-            // µÇÂ¼³É¹¦ºó»º´æÓÃ»§ĞÅÏ¢
+            // ç™»å½•æˆåŠŸåç¼“å­˜ç”¨æˆ·ä¿¡æ¯
             await CacheUserInfoAsync(user);
-
-
-
             var response = new UserLoginResponse
             (
                 jwt,
                 user.Guid,
                 user.UserName
             );
-
-
             return Result<UserLoginResponse>.Success(response);
         }
 
 
 
         /// <summary>
-        /// ÓÃ»§×¢²á
+        /// ç”¨æˆ·æ³¨å†Œ
         /// </summary>
         public async Task<Result<RegisterResponse>> Register(RegisterRequest request)
         {
@@ -109,7 +107,7 @@ namespace WebApplication1.Services
             {
                 return Result<RegisterResponse>.Failure(
                     ErrorCode.UserNameExists,
-                    "ÓÃ»§ÃûÒÑ´æÔÚ");
+                    "ç”¨æˆ·åå·²å­˜åœ¨");
             }
 
 
@@ -120,7 +118,7 @@ namespace WebApplication1.Services
             {
                 return Result<RegisterResponse>.Failure(
                     ErrorCode.EmailExists,
-                    "ÓÊÏäÒÑ±»×¢²á");
+                    "é‚®ç®±å·²è¢«æ³¨å†Œ");
             }
 
 
@@ -129,7 +127,7 @@ namespace WebApplication1.Services
             {
                 return Result<RegisterResponse>.Failure(
                     ErrorCode.InvalidPassword,
-                    "ÃÜÂë³¤¶ÈÖÁÉÙ6Î»");
+                    "å¯†ç é•¿åº¦ä¸èƒ½å°äº6ä½");
             }
 
 
@@ -154,6 +152,18 @@ namespace WebApplication1.Services
             await _dbContext.SaveChangesAsync();
 
 
+            // å‘å¸ƒç”¨æˆ·æ³¨å†Œäº‹ä»¶
+            try
+            {
+                await _eventPublisher.Publish(
+                    new UserRegisteredEvent(user.Id, user.Email ?? ""));
+            }
+            catch (Exception ex)
+            {
+                // äº‹ä»¶å‘å¸ƒå¤±è´¥ä¸åº”é˜»å¡æ³¨å†Œæµç¨‹ï¼Œè®°å½•æ—¥å¿—å³å¯
+                _logger.LogWarning(ex, "å‘å¸ƒç”¨æˆ·æ³¨å†Œäº‹ä»¶å¤±è´¥: UserId={UserId}", user.Id);
+            }
+
 
             return Result<RegisterResponse>.Success(
                 new RegisterResponse(
@@ -165,8 +175,8 @@ namespace WebApplication1.Services
 
 
         /// <summary>
-        /// »ñÈ¡ÓÃ»§ĞÅÏ¢
-        /// RedisÓÅÏÈ
+        /// è·å–ç”¨æˆ·ä¿¡æ¯
+        /// Redisç¼“å­˜
         /// </summary>
         public async Task<Result<UserInfoDto>> GetInfoAsync(Guid userGuid)
         {
@@ -184,7 +194,7 @@ namespace WebApplication1.Services
 
 
 
-            // RedisÃüÖĞ
+            // Rediså‘½ä¸­
             if (!cachedUser.IsNullOrEmpty)
             {
 
@@ -202,7 +212,7 @@ namespace WebApplication1.Services
 
 
 
-            // RedisÃ»ÓĞ£¬²éÑ¯Êı¾İ¿â
+            // Redisæ²¡æœ‰ï¼ŒæŸ¥è¯¢æ•°æ®åº“
             var user =
                 await _dbContext.User
                 .FirstOrDefaultAsync(
@@ -230,7 +240,7 @@ namespace WebApplication1.Services
 
 
 
-            // Ğ´ÈëRedis
+            // å†™å…¥Redis
             await redisDb.StringSetAsync(
                 cacheKey,
                 JsonSerializer.Serialize(dto),
@@ -244,7 +254,7 @@ namespace WebApplication1.Services
 
 
         /// <summary>
-        /// »º´æÓÃ»§ĞÅÏ¢
+        /// ç¼“å­˜ç”¨æˆ·ä¿¡æ¯
         /// </summary>
         private async Task CacheUserInfoAsync(User user)
         {
