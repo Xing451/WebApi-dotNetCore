@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -36,9 +37,16 @@ namespace WebApplication1.Services
     }
     public class JwtOptions
     {
+        [Required(AllowEmptyStrings = false, ErrorMessage = "JWT SecretKey 不能为空")]
         public string SecretKey { get; set; } = "";
+
+        [Required(AllowEmptyStrings = false, ErrorMessage = "JWT Issuer 不能为空")]
         public string Issuer { get; set; } = "";
+
+        [Required(AllowEmptyStrings = false, ErrorMessage = "JWT Audience 不能为空")]
         public string Audience { get; set; } = "";
+
+        [Range(1, 525600, ErrorMessage = "JWT ExpireMinutes 必须在 1-525600 之间")]
         public int ExpireMinutes { get; set; } = 60;
     }
 }

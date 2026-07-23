@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
@@ -9,13 +10,11 @@ namespace WebApplication1.Services
 
         public async Task InitializeAsync(RedisOptions options)
         {
-            _connection = await ConnectionMultiplexer.ConnectAsync(
-                new ConfigurationOptions
-                {
-                    EndPoints = { options.ConnectionString },
-                    AbortOnConnectFail = false,
-                    ConnectTimeout = 5000
-                });
+            var config = ConfigurationOptions.Parse(options.ConnectionString);
+            config.AbortOnConnectFail = false;
+            config.ConnectTimeout = 5000;
+
+            _connection = await ConnectionMultiplexer.ConnectAsync(config);
         }
 
         public IConnectionMultiplexer Connection
@@ -35,6 +34,7 @@ namespace WebApplication1.Services
 
     public class RedisOptions
     {
+        [Required(ErrorMessage = "Redis 连接字符串不能为空")]
         public string ConnectionString { get; set; } = "localhost:6379";
     }
 

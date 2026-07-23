@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 
 namespace WebApplication1.Services
@@ -38,9 +39,16 @@ namespace WebApplication1.Services
 
     public class RabbitMqOptions
     {
+        [Required(ErrorMessage = "RabbitMQ 主机名不能为空")]
         public string HostName { get; set; } = "localhost";
+
+        [Range(1, 65535, ErrorMessage = "RabbitMQ 端口必须在 1-65535 之间")]
         public int Port { get; set; } = 5672;
+
+        [Required(ErrorMessage = "RabbitMQ 用户名不能为空")]
         public string UserName { get; set; } = "guest";
+
+        [Required(ErrorMessage = "RabbitMQ 密码不能为空")]
         public string Password { get; set; } = "guest";
     }
 }

@@ -8,9 +8,21 @@ namespace WebApplication1.Extensions
             this WebApplicationBuilder builder)
         {
             var configuration = builder.Configuration;
-            builder.Services.Configure<JwtOptions>(configuration.GetSection("JwtSettings"));
-            builder.Services.Configure<RabbitMqOptions>(configuration.GetSection("RabbitMq"));
-            builder.Services.Configure<RedisOptions>(configuration.GetSection("Redis"));
+
+            builder.Services.AddOptions<JwtOptions>()
+                .Bind(configuration.GetSection("JwtSettings"))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            builder.Services.AddOptions<RabbitMqOptions>()
+                .Bind(configuration.GetSection("RabbitMq"))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            builder.Services.AddOptions<RedisOptions>()
+                .Bind(configuration.GetSection("Redis"))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
         }
     }
 }

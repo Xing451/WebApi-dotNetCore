@@ -30,21 +30,18 @@ namespace WebApplication1.Services
 
             if (!cachedTodos.IsNullOrEmpty)
             {
-                if (!cachedTodos.IsNullOrEmpty)
+                try
                 {
-                    try
-                    {
-                        var todos =
-                            JsonSerializer.Deserialize<List<Todo>>(cachedTodos!);
+                    var todos =
+                        JsonSerializer.Deserialize<List<Todo>>(cachedTodos!);
 
-                        return Result<List<Todo>>.Success(todos ?? []);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Redis todo cache deserialize failed");
+                    return Result<List<Todo>>.Success(todos ?? []);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Redis todo cache deserialize failed");
 
-                        await redisDb.KeyDeleteAsync(cacheKey);
-                    }
+                    await redisDb.KeyDeleteAsync(cacheKey);
                 }
             }
 
