@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using WebApplication1.Models;
 
 namespace WebApplication1.Services
@@ -34,7 +35,16 @@ namespace WebApplication1.Services
                     SecurityAlgorithms.HmacSha256)
             );
         }
+
+    public string GenerateRefreshToken()
+    {
+        var bytes = new byte[64];
+        using var rng = RandomNumberGenerator.Create();
+        rng.GetBytes(bytes);
+        return Convert.ToBase64String(bytes);
     }
+    }
+
     public class JwtOptions
     {
         [Required(AllowEmptyStrings = false, ErrorMessage = "JWT SecretKey 不能为空")]

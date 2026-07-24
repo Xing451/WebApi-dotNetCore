@@ -9,5 +9,9 @@ namespace WebApplication1.Services
         Task<Result<RegisterResponse>> Register(RegisterRequest request);
 
         Task<Result<UserInfoDto>> GetInfoAsync(Guid userGuid);
+
+        Task<Result<RefreshResponse>> RefreshTokenAsync(RefreshRequest request);
+
+        Task<Result> LogoutAsync(LogoutRequest request);
     }
 }

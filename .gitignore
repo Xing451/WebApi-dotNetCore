@@ -478,3 +478,6 @@ caches/
 cached/
 temp/
 tmp/
+*.example
+.workbuddy/
+outputs/

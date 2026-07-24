@@ -8,6 +8,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using WebApplication1.Data;
 using WebApplication1.EndPoints;
 using WebApplication1.Events;
@@ -49,6 +50,28 @@ namespace WebApplication1
 
             builder.AddJwtService();
 
+            // 登录/注册限流：按客户端 IP（优先取 nginx 转发的 X-Forwarded-For）固定窗口 5 次/分钟
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.AddPolicy("auth", context =>
+                {
+                    var forwarded = context.Request.Headers["X-Forwarded-For"].ToString();
+                    var clientIp = !string.IsNullOrEmpty(forwarded)
+                        ? forwarded.Split(',')[0].Trim()
+                        : context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    return RateLimitPartition.GetFixedWindowLimiter(
+                        clientIp,
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 5,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                            QueueLimit = 0
+                        });
+                });
+            });
+
             builder.Services.AddSingleton<RabbitMqService>();
             builder.Services.AddHostedService<RabbitMqHostedService>();
 
@@ -69,6 +92,8 @@ namespace WebApplication1
             }
             app.UseSwagger();
             app.UseSwaggerUI();
+
+            app.UseRateLimiter();
 
             app.UseAuthentication();
             app.UseAuthorization();

@@ -20,6 +20,9 @@ namespace WebApplication1.Services
                     ErrorCode.AuthenticationFailed
                         => Results.Unauthorized(),
 
+                    ErrorCode.RefreshTokenInvalid
+                        => Results.Unauthorized(),
+
                     _ => Results.BadRequest(new { message = result.ErrorMessage })
                 };
         }

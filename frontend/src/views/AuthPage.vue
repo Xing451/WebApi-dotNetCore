@@ -61,6 +61,7 @@ async function handleSubmit() {
         messageType.value = 'error'
       } else if (data.token) {
         localStorage.setItem('token', data.token)
+        localStorage.setItem('refreshToken', data.refreshToken)
         localStorage.setItem('user', JSON.stringify(data))
         router.push('/todos')
       } else {

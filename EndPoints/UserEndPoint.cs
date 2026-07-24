@@ -14,11 +14,19 @@ namespace WebApplication1.EndPoints
 
             authApi.MapPost("/login", async (UserLoginRequest request, IUserService userService) =>
                 (await userService.Login(request)).ToHttpResult())
-                .WithValidation<UserLoginRequest>();
+                .WithValidation<UserLoginRequest>()
+                .RequireRateLimiting("auth");
 
             authApi.MapPost("/register", async (RegisterRequest request, IUserService userService) =>
                 (await userService.Register(request)).ToHttpResult())
-                .WithValidation<RegisterRequest>();
+                .WithValidation<RegisterRequest>()
+                .RequireRateLimiting("auth");
+
+            authApi.MapPost("/refresh", async (RefreshRequest request, IUserService userService) =>
+                (await userService.RefreshTokenAsync(request)).ToHttpResult());
+
+            authApi.MapPost("/logout", async (LogoutRequest request, IUserService userService) =>
+                (await userService.LogoutAsync(request)).ToHttpResult());
 
             authApi.MapGet("/user/{Guid:guid}",
                 async (Guid Guid, AppDbContext db) =>

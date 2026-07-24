@@ -61,6 +61,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getAll, create, remove, update } from '../api/todos.js'
+import { logout as logoutApi } from '../api/auth.js'
 
 const router = useRouter()
 const todos = ref([])
@@ -79,8 +80,15 @@ try {
   // JSON 解析失败就用空
 }
 
-function logout() {
+async function logout() {
+  const user = JSON.parse(localStorage.getItem('user') || 'null')
+  try {
+    if (user?.guid) await logoutApi(user.guid)
+  } catch (e) {
+    // 忽略服务端错误，本地清理即可
+  }
   localStorage.removeItem('token')
+  localStorage.removeItem('refreshToken')
   localStorage.removeItem('user')
   router.push('/')
 }

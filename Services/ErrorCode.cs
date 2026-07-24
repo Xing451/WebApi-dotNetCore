@@ -16,6 +16,8 @@ namespace WebApplication1.Services
 
         UserNotFound,
 
-        AuthenticationFailed
+        AuthenticationFailed,
+
+        RefreshTokenInvalid
     }
 }

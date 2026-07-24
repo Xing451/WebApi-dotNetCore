@@ -9,7 +9,8 @@
 		<InvariantGlobalization>false</InvariantGlobalization>
 		<EnableAotAnalyzer>false</EnableAotAnalyzer>
 		<IsAotCompatible>false</IsAotCompatible>
-	</PropertyGroup>
+	  <UserSecretsId>7d27898c-b423-4f22-b0e1-988ef4479fcb</UserSecretsId>
+  </PropertyGroup>
 
 	<ItemGroup>
 		<PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />

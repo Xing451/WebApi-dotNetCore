@@ -80,11 +80,20 @@ namespace WebApplication1.Services
 
             // 登录成功后缓存用户信息
             await CacheUserInfoAsync(user);
+
+            // 生成并存储刷新令牌（Redis，7 天），用于无感续期
+            var refreshToken = _jwtService.GenerateRefreshToken();
+            await _redis.GetDatabase().StringSetAsync(
+                $"RefreshToken:{user.Guid}",
+                refreshToken,
+                TimeSpan.FromDays(7));
+
             var response = new UserLoginResponse
             (
                 jwt,
                 user.Guid,
-                user.UserName
+                user.UserName,
+                refreshToken
             );
             return Result<UserLoginResponse>.Success(response);
         }
@@ -170,6 +179,60 @@ namespace WebApplication1.Services
                     user.UserName,
                     user.Email
                 ));
+        }
+
+
+        /// <summary>
+        /// 用刷新令牌换取新的访问令牌（并轮换刷新令牌）
+        /// </summary>
+        public async Task<Result<RefreshResponse>> RefreshTokenAsync(RefreshRequest request)
+        {
+            var redisDb = _redis.GetDatabase();
+            var stored = await redisDb.StringGetAsync($"RefreshToken:{request.UserGuid}");
+
+            if (stored.IsNullOrEmpty || stored != request.RefreshToken)
+            {
+                return Result<RefreshResponse>.Failure(
+                    ErrorCode.RefreshTokenInvalid,
+                    "刷新令牌无效或已失效，请重新登录");
+            }
+
+            var user = await _dbContext.User
+                .FirstOrDefaultAsync(x => x.Guid == request.UserGuid);
+
+            if (user == null)
+            {
+                return Result<RefreshResponse>.Failure(
+                    ErrorCode.UserNotFound,
+                    "用户不存在");
+            }
+
+            // 轮换：删除旧刷新令牌，签发新的，降低被盗用风险
+            await redisDb.KeyDeleteAsync($"RefreshToken:{request.UserGuid}");
+
+            var newRefreshToken = _jwtService.GenerateRefreshToken();
+            await redisDb.StringSetAsync(
+                $"RefreshToken:{request.UserGuid}",
+                newRefreshToken,
+                TimeSpan.FromDays(7));
+
+            var token = _jwtService.GenerateToken(user);
+            var jwt = new JwtSecurityTokenHandler().WriteToken(token);
+
+            return Result<RefreshResponse>.Success(
+                new RefreshResponse(jwt, newRefreshToken, user.Guid, user.UserName ?? ""));
+        }
+
+
+        /// <summary>
+        /// 登出：使刷新令牌失效
+        /// </summary>
+        public async Task<Result> LogoutAsync(LogoutRequest request)
+        {
+            await _redis.GetDatabase()
+                .KeyDeleteAsync($"RefreshToken:{request.UserGuid}");
+
+            return Result.Success();
         }
 
 
