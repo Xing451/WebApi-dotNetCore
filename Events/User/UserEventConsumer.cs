@@ -8,14 +8,14 @@ namespace WebApplication1.Events
 {
     public class UserEventConsumer : BackgroundService
     {
-        private readonly RabbitMqService _rabbit;
+        private readonly IMQService _mq;
         private readonly ILogger<UserEventConsumer> _logger;
 
         public UserEventConsumer(
-            RabbitMqService rabbit,
+            IMQService mq,
             ILogger<UserEventConsumer> logger)
         {
-            _rabbit = rabbit;
+            _mq = mq;
             _logger = logger;
         }
 
@@ -38,7 +38,7 @@ namespace WebApplication1.Events
 
         private async Task StartConsumer(CancellationToken stoppingToken)
         {
-            var channel = await _rabbit.Connection.CreateChannelAsync(cancellationToken: stoppingToken);
+            var channel = await _mq.CreateChannelAsync(stoppingToken);
 
             await channel.QueueDeclareAsync(
                 queue: "user.register",

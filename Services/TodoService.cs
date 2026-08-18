@@ -9,40 +9,24 @@ namespace WebApplication1.Services
     {
         private readonly AppDbContext _db;
         private readonly ILogger<TodoService> _logger;
-        private readonly RedisService _redis;
+        private readonly ICacheService _cacheService;
 
-        public TodoService(AppDbContext db, ILogger<TodoService> logger, RedisService redis)
+        public TodoService(AppDbContext db, ILogger<TodoService> logger, ICacheService cacheService)
         {
             _db = db;
             _logger = logger;
-            _redis = redis;
+            _cacheService = cacheService;
         }
 
         public async Task<Result<List<Todo>>> GetAllAsync(int userId)
         {
             var cacheKey = $"UserAllTodo:{userId}";
 
-            var redisDb = _redis.GetDatabase();
+            var cachedTodos=  await _cacheService.GetAsync<List<Todo>>(cacheKey);
 
-
-            var cachedTodos = await redisDb.StringGetAsync(cacheKey);
-
-
-            if (!cachedTodos.IsNullOrEmpty)
+            if (cachedTodos!=null)
             {
-                try
-                {
-                    var todos =
-                        JsonSerializer.Deserialize<List<Todo>>(cachedTodos!);
-
-                    return Result<List<Todo>>.Success(todos ?? []);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Redis todo cache deserialize failed");
-
-                    await redisDb.KeyDeleteAsync(cacheKey);
-                }
+                return Result<List<Todo>>.Success(cachedTodos ?? []);
             }
 
             var dbTodos = await _db.Todos
@@ -50,9 +34,9 @@ namespace WebApplication1.Services
                 .ToListAsync();
 
 
-            await redisDb.StringSetAsync(
+            await _cacheService.SetAsync(
                 cacheKey,
-                JsonSerializer.Serialize(dbTodos),
+                dbTodos ?? new List<Todo>(),
                 TimeSpan.FromMinutes(10)
             );
 
@@ -131,11 +115,8 @@ namespace WebApplication1.Services
         }
         private async Task RemoveUserTodoCacheAsync(int userId)
         {
-            var redisDb = _redis.GetDatabase();
-
             var cacheKey = $"UserAllTodo:{userId}";
-
-            await redisDb.KeyDeleteAsync(cacheKey);
+            await _cacheService.KeyDeleteAsync(cacheKey);
         }
     }
 }

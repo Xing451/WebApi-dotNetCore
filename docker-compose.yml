@@ -12,7 +12,7 @@
       - "5433:5432"
 
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ./data/postgres:/var/lib/postgresql/data
 
     restart: unless-stopped
 
@@ -35,7 +35,7 @@
       - "6379:6379"
 
     volumes:
-      - redis_data:/data
+      - ./data/redis:/data
 
     command:
       redis-server --appendonly yes
@@ -146,7 +146,7 @@
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
 
     volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
+      - ./data/rabbitmq:/var/lib/rabbitmq
 
     healthcheck:
       test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
@@ -155,12 +155,3 @@
       retries: 5
 
     restart: unless-stopped
-
-
-volumes:
-
-  postgres_data:
-
-  redis_data:
-
-  rabbitmq_data:

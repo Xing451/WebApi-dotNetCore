@@ -1,34 +1,74 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
 namespace WebApplication1.Services
 {
-    public class RedisService
+    public class RedisService:ICacheService,IHostedServiceInitializ
     {
         private IConnectionMultiplexer? _connection;
-
-        public async Task InitializeAsync(RedisOptions options)
+        private readonly ILogger<RedisService> _logger;
+        private RedisOptions _options;
+        public RedisService(ILogger<RedisService> logger, IOptions<RedisOptions> options)
         {
-            var config = ConfigurationOptions.Parse(options.ConnectionString);
+            _options =options.Value;
+            _logger =logger;
+        }
+        private IDatabase _cacheDb
+        {
+            get
+            {
+                return _connection?.GetDatabase()
+                    ?? throw new Exception("Redis未连接");
+            }
+        }
+        public async Task InitializeAsync(CancellationToken cancellationToken = default)
+        {
+            var config = ConfigurationOptions.Parse(_options.ConnectionString);
             config.AbortOnConnectFail = false;
             config.ConnectTimeout = 5000;
 
             _connection = await ConnectionMultiplexer.ConnectAsync(config);
         }
 
-        public IConnectionMultiplexer Connection
-        {
-            get
-            {
-                return _connection
-                    ?? throw new Exception("Redis未连接");
-            }
-        }
-
         public IDatabase GetDatabase()
         {
-            return Connection.GetDatabase();
+            return _connection.GetDatabase();
+        }
+
+        public async Task<T?> GetAsync<T>(string key)
+        {
+            var cache = await _cacheDb.StringGetAsync(key);
+            T? t = default;
+            if (!cache.IsNullOrEmpty)
+            {
+                try
+                {
+                    t = JsonSerializer.Deserialize<T>(cache!);
+                }
+                catch(Exception ex)
+                {
+                    _logger.LogError(ex, "Redis todo cache deserialize failed");
+                }
+            }
+            return t;
+        }
+
+        public async Task SetAsync<T>(string key, T value, TimeSpan expiration =default)
+        {
+            await _cacheDb.StringSetAsync(
+                key,
+                JsonSerializer.Serialize(value),
+                expiration
+            );
+        }
+
+        public async Task KeyDeleteAsync(string key)
+        {
+            await _cacheDb.KeyDeleteAsync(key);
         }
     }
 
@@ -38,27 +78,16 @@ namespace WebApplication1.Services
         public string ConnectionString { get; set; } = "localhost:6379";
     }
 
-    public class RedisHostedService : IHostedService
+    public static class RedisServiceExtension
     {
-        private readonly RedisService _redis;
-        private readonly RedisOptions _options;
-
-        public RedisHostedService(
-            RedisService redis,
-            IOptions<RedisOptions> options)
+        public static void AddRedisService(this IServiceCollection services, IConfiguration configuration)
         {
-            _redis = redis;
-            _options = options.Value;
-        }
-
-        public async Task StartAsync(CancellationToken cancellationToken)
-        {
-            await _redis.InitializeAsync(_options);
-        }
-
-        public Task StopAsync(CancellationToken cancellationToken)
-        {
-            return Task.CompletedTask;
+            services.AddOptions<RedisOptions>()
+                .Bind(configuration.GetSection("Redis"))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+            services.AddSingleton<RedisService>();
+            services.AddSingleton<ICacheService>(provider => provider.GetRequiredService<RedisService>());
         }
     }
 }

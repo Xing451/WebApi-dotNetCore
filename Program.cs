@@ -31,8 +31,10 @@ namespace WebApplication1
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseNpgsql(connectionString));
 
-            builder.Services.AddSingleton<RedisService>();
-            builder.Services.AddHostedService<RedisHostedService>();
+            builder.Services.AddRedisService(builder.Configuration);
+            builder.Services.AddRabbitMqService(builder.Configuration);
+
+            builder.Services.AddHostedService<HostedServicesInitializer>();
 
 
 
@@ -72,10 +74,6 @@ namespace WebApplication1
                 });
             });
 
-            builder.Services.AddSingleton<RabbitMqService>();
-            builder.Services.AddHostedService<RabbitMqHostedService>();
-
-            builder.Services.AddSingleton<UserEventPublisher>();
             builder.Services.AddHostedService<UserEventConsumer>();
 
             builder.Services.AddTransient<IUserService, UserService>();
@@ -114,12 +112,19 @@ namespace WebApplication1
                             .GetRequiredService<ILogger<Program>>();
                         logger.LogError(ex, "请求处理未捕获异常: {Path}", context.Request.Path);
 
-                        var errorResponse = new
-                        {
-                            Message = "An unexpected error occurred.",
-                            Detail = ex.Message,
-                            InnerDetail = ex.InnerException?.Message
-                        };
+                        // 按环境脱敏：开发环境返回异常明细便于排查；生产环境只暴露中性文案，避免泄露内部实现
+                        var isDev = app.Environment.IsDevelopment();
+                        object errorResponse = isDev
+                            ? new
+                            {
+                                Message = "An unexpected error occurred.",
+                                Detail = ex.Message,
+                                InnerDetail = ex.InnerException?.Message
+                            }
+                            : new
+                            {
+                                Message = "An unexpected error occurred."
+                            };
                         await context.Response.WriteAsJsonAsync(errorResponse);
                     }
                 });

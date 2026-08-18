@@ -12,22 +12,22 @@ namespace WebApplication1.Services
         private readonly AppDbContext _dbContext;
         private readonly IJwtService _jwtService;
         private readonly ILogger<UserService> _logger;
-        private readonly RedisService _redis;
-        private readonly UserEventPublisher _eventPublisher;
+        private readonly ICacheService _cacheService;
+        private readonly IMQService _mqService;
 
 
         public UserService(
             AppDbContext dbContext,
             IJwtService jwtService,
             ILogger<UserService> logger,
-            RedisService redis,
-            UserEventPublisher eventPublisher)
+            ICacheService cacheService,
+            IMQService mqService)
         {
             _dbContext = dbContext;
             _jwtService = jwtService;
             _logger = logger;
-            _redis = redis;
-            _eventPublisher = eventPublisher;
+            _cacheService = cacheService;
+            _mqService = mqService;
         }
 
 
@@ -83,7 +83,7 @@ namespace WebApplication1.Services
 
             // 生成并存储刷新令牌（Redis，7 天），用于无感续期
             var refreshToken = _jwtService.GenerateRefreshToken();
-            await _redis.GetDatabase().StringSetAsync(
+            await _cacheService.SetAsync(
                 $"RefreshToken:{user.Guid}",
                 refreshToken,
                 TimeSpan.FromDays(7));
@@ -164,8 +164,10 @@ namespace WebApplication1.Services
             // 发布用户注册事件
             try
             {
-                await _eventPublisher.Publish(
-                    new UserRegisteredEvent(user.Id, user.Email ?? ""));
+                await _mqService.PublishAsync(
+                    "user.register",
+                    new UserRegisteredEvent(user.Id, user.Email ?? "")
+                    );
             }
             catch (Exception ex)
             {
@@ -187,10 +189,9 @@ namespace WebApplication1.Services
         /// </summary>
         public async Task<Result<RefreshResponse>> RefreshTokenAsync(RefreshRequest request)
         {
-            var redisDb = _redis.GetDatabase();
-            var stored = await redisDb.StringGetAsync($"RefreshToken:{request.UserGuid}");
+            var stored = await _cacheService.GetAsync<string>($"RefreshToken:{request.UserGuid}");
 
-            if (stored.IsNullOrEmpty || stored != request.RefreshToken)
+            if (string.IsNullOrEmpty(stored) || stored != request.RefreshToken)
             {
                 return Result<RefreshResponse>.Failure(
                     ErrorCode.RefreshTokenInvalid,
@@ -208,10 +209,10 @@ namespace WebApplication1.Services
             }
 
             // 轮换：删除旧刷新令牌，签发新的，降低被盗用风险
-            await redisDb.KeyDeleteAsync($"RefreshToken:{request.UserGuid}");
+            await _cacheService.KeyDeleteAsync($"RefreshToken:{request.UserGuid}");
 
             var newRefreshToken = _jwtService.GenerateRefreshToken();
-            await redisDb.StringSetAsync(
+            await _cacheService.SetAsync(
                 $"RefreshToken:{request.UserGuid}",
                 newRefreshToken,
                 TimeSpan.FromDays(7));
@@ -229,8 +230,7 @@ namespace WebApplication1.Services
         /// </summary>
         public async Task<Result> LogoutAsync(LogoutRequest request)
         {
-            await _redis.GetDatabase()
-                .KeyDeleteAsync($"RefreshToken:{request.UserGuid}");
+            await _cacheService.KeyDeleteAsync($"RefreshToken:{request.UserGuid}");
 
             return Result.Success();
         }
@@ -244,53 +244,27 @@ namespace WebApplication1.Services
         public async Task<Result<UserInfoDto>> GetInfoAsync(Guid userGuid)
         {
 
-            var redisDb = _redis.GetDatabase();
 
 
             var cacheKey =
                 $"UserInfo:{userGuid}";
 
-
-
-            var cachedUser =
-                await redisDb.StringGetAsync(cacheKey);
-
-
-
+            var cachedUser =await _cacheService.GetAsync<string>(cacheKey);
             // Redis命中
-            if (!cachedUser.IsNullOrEmpty)
+            if (!string.IsNullOrEmpty(cachedUser))
             {
-
-                var userInfo =
-                    JsonSerializer.Deserialize<UserInfoDto>(
-                        cachedUser!);
-
-
+                var userInfo =JsonSerializer.Deserialize<UserInfoDto>(cachedUser!);
                 if (userInfo != null)
                 {
                     return Result<UserInfoDto>.Success(userInfo);
                 }
-
             }
-
-
-
             // Redis没有，查询数据库
-            var user =
-                await _dbContext.User
-                .FirstOrDefaultAsync(
-                    x => x.Guid == userGuid);
-
-
-
+            var user = await _dbContext.User.FirstOrDefaultAsync(x => x.Guid == userGuid);
             if (user == null)
             {
-                return Result<UserInfoDto>.Failure(
-                    ErrorCode.UserNotFound,
-                    "User not found");
+                return Result<UserInfoDto>.Failure(ErrorCode.UserNotFound,"User not found");
             }
-
-
 
             var dto = new UserInfoDto
             {
@@ -300,17 +274,11 @@ namespace WebApplication1.Services
 
                 Email = user.Email
             };
-
-
-
             // 写入Redis
-            await redisDb.StringSetAsync(
+            await _cacheService.SetAsync(
                 cacheKey,
                 JsonSerializer.Serialize(dto),
                 TimeSpan.FromHours(1));
-
-
-
             return Result<UserInfoDto>.Success(dto);
         }
 
@@ -322,9 +290,6 @@ namespace WebApplication1.Services
         private async Task CacheUserInfoAsync(User user)
         {
 
-            var redisDb = _redis.GetDatabase();
-
-
             var dto = new UserInfoDto
             {
                 Guid = user.Guid,
@@ -333,9 +298,7 @@ namespace WebApplication1.Services
 
                 Email = user.Email
             };
-
-
-            await redisDb.StringSetAsync(
+            await _cacheService.SetAsync(
                 $"UserInfo:{user.Guid}",
                 JsonSerializer.Serialize(dto),
                 TimeSpan.FromHours(1));
